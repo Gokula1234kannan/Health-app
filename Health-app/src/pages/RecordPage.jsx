@@ -8,9 +8,6 @@ import { Link } from "react-router-dom";
 const contractAddress = "0x10b76c98D6Ac9b6626e7cb6A0CC0A7985580489E";
 
 function RecordPage() {
-  const [warning, setWarning] = useState("");
-  const [lastAddress, setLastAddress] = useState(null);
-
   const [account, setAccount] = useState(null);
   const [records, setRecords] = useState([]);
   const [form, setForm] = useState({
@@ -26,35 +23,20 @@ function RecordPage() {
         method: "eth_requestAccounts",
       });
       setAccount(accounts[0]);
-      toast.success("Wallet Connected", {
-        position: "top-right",
-        autoClose: 2000,
-      });
+      toast.success("Wallet Connected");
     }
   };
 
   const disconnectWallet = () => {
     setAccount(null);
-    setRecords([]); 
-    toast.error("Wallet Disconnected", {
-      position: "top-right",
-      autoClose: 2000,
-    });
+    setRecords([]);
+    toast.error("Wallet Disconnected");
   };
 
   const storeRecord = async () => {
-   
-    if (
-      !form.userId.trim() ||
-      !form.userName.trim() ||
-      !form.disease.trim() ||
-      !form.treatment.trim()
-    ) {
-      toast.warning("Please fill all fields before submitting.", {
-        position: "top-right",
-        autoClose: 2000,
-      });
-      return; 
+    if (!form.userId || !form.userName || !form.disease || !form.treatment) {
+      toast.warning("Please fill all fields first.");
+      return;
     }
 
     try {
@@ -72,30 +54,17 @@ function RecordPage() {
         form.disease,
         form.treatment
       );
-
       await tx.wait();
-      toast.success("Record Stored Successfully!", {
-        position: "top-right",
-        autoClose: 2500,
-      });
 
+      toast.success("Record Stored Successfully!");
       setForm({ userId: "", userName: "", disease: "", treatment: "" });
-    } catch (err) {
-      toast.error(" Failed to store record!", {
-        position: "top-right",
-        autoClose: 2500,
-      });
+    } catch {
+      toast.error("Failed to store record!");
     }
   };
 
   const retrieveRecords = async () => {
-    if (!account) {
-      toast.warning("Please connect your wallet first!", {
-        position: "top-right",
-        autoClose: 2500,
-      });
-      return;
-    }
+    if (!account) return toast.warning("Connect wallet first!");
 
     try {
       const provider = new ethers.BrowserProvider(window.ethereum);
@@ -108,50 +77,34 @@ function RecordPage() {
       const data = await contract.getRecords(account);
       setRecords(data);
 
-      toast.success("Records Loaded Successfully!", {
-        position: "top-right",
-        autoClose: 2000,
-      });
-    } catch (err) {
-      toast.error("Only contract owner can view stored records!", {
-        position: "top-right",
-        autoClose: 3000,
-      });
+      toast.success("Loaded Successfully!");
+    } catch {
+      toast.error("Error retrieving records!");
     }
   };
 
-  const formatTimestamp = (ts) => {
-    if (!ts) return "—";
-    const n = Number(ts.toString()); 
-    return new Date(n * 1000).toLocaleString();
-  };
+  const formatTimestamp = (ts) => new Date(Number(ts) * 1000).toLocaleString();
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-indigo-200 via-white to-purple-200 px-10 py-10 text-gray-900">
+    <div className="min-h-screen bg-gradient-to-br from-indigo-200 via-white to-purple-200 p-4 sm:p-8 text-gray-900">
       <ToastContainer />
 
-      {warning && (
-        <div className="animate-pulse text-center mb-4 bg-red-500 text-white py-2 rounded-lg shadow-lg">
-          {warning}
-        </div>
-      )}
-
-
-      <header className="flex justify-between items-center mb-14">
+      {/* Header */}
+      <header className="flex flex-col sm:flex-row justify-between items-center mb-10 gap-4">
         <Link to="/">
-          <h1 className="text-4xl font-extrabold text-indigo-700 drop-shadow-md">
+          <h1 className="text-3xl sm:text-4xl font-extrabold text-indigo-700 drop-shadow-md text-center">
             🩺 Health Record System
           </h1>
         </Link>
 
         {account ? (
-          <div className="flex items-center gap-4 bg-white/60 backdrop-blur-lg shadow-md px-5 py-2 rounded-xl border border-white/40">
-            <span className="font-semibold text-gray-800">
+          <div className="flex items-center gap-3 bg-white/70 backdrop-blur-lg shadow-md px-5 py-2 rounded-xl border border-white/50">
+            <span className="font-semibold">
               {account.slice(0, 6)}...{account.slice(-4)}
             </span>
             <button
               onClick={disconnectWallet}
-              className="bg-red-500 hover:bg-red-600 cursor-pointer transition px-4 py-2 rounded-lg text-white shadow"
+              className="bg-red-500 hover:bg-red-600 px-4 py-2 rounded-lg text-white text-sm transition"
             >
               Disconnect
             </button>
@@ -159,18 +112,18 @@ function RecordPage() {
         ) : (
           <button
             onClick={connectWallet}
-            className="bg-green-600 hover:bg-green-700 transition cursor-pointer px-6 py-2 rounded-lg text-white shadow-md text-lg"
+            className="bg-green-600 hover:bg-green-700 px-6 py-2 rounded-lg text-white shadow-md text-lg transition"
           >
             Connect Wallet
           </button>
         )}
       </header>
 
-     
-      <div className="grid grid-cols-2 gap-12">
-       
-        <div className="bg-white/70 backdrop-blur-lg shadow-2xl rounded-2xl p-8 border border-white/40">
-          <h2 className="text-2xl font-semibold mb-6 text-indigo-600">
+      {/* Grid Responsive */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-8 lg:gap-12 max-w-6xl mx-auto">
+        {/* Store Records */}
+        <div className="bg-white/70 backdrop-blur-lg shadow-2xl rounded-2xl p-6 sm:p-8 border border-white/40 w-full">
+          <h2 className="text-xl sm:text-2xl font-semibold mb-6 text-indigo-600">
             ➕ Store Patient Record
           </h2>
 
@@ -188,45 +141,43 @@ function RecordPage() {
 
             <textarea
               placeholder="Treatment"
-              className="w-full p-3 border rounded-lg focus:ring-2 focus:ring-indigo-400 h-28"
+              className="w-full p-3 border rounded-lg h-28 focus:ring-2 focus:ring-indigo-400"
               value={form.treatment}
               onChange={(e) => setForm({ ...form, treatment: e.target.value })}
-            ></textarea>
+            />
 
             <button
               onClick={storeRecord}
               disabled={!account}
-              className={`w-full py-3 rounded-xl text-lg shadow-md transition cursor-pointer
-    ${
-      account
-        ? "bg-indigo-600 hover:bg-indigo-700 text-white"
-        : "bg-gray-400 text-gray-700 cursor-not-allowed"
-    }
-  `}
+              className={`w-full py-3 rounded-xl text-lg shadow-md transition ${
+                account
+                  ? "bg-indigo-600 hover:bg-indigo-700 text-white"
+                  : "bg-gray-400 text-gray-700 cursor-not-allowed"
+              }`}
             >
               Store Record
             </button>
           </div>
         </div>
 
-        
-        <div className="bg-white/70 backdrop-blur-lg shadow-2xl rounded-2xl p-8 border border-white/40">
-          <h2 className="text-2xl font-semibold mb-6 text-green-600">
+        {/* Retrieve Records */}
+        <div className="bg-white/70 backdrop-blur-lg shadow-2xl rounded-2xl p-6 sm:p-8 border border-white/40 w-full">
+          <h2 className="text-xl sm:text-2xl font-semibold mb-6 text-green-600">
             📂 Retrieve Records
           </h2>
 
           <button
             onClick={retrieveRecords}
-            className="bg-gray-900 hover:bg-gray-800 text-white px-5 py-2 rounded-lg mb-6 shadow-md transition cursor-pointer"
+            className="bg-gray-900 hover:bg-gray-800 text-white px-5 py-2 rounded-lg mb-6 shadow-md transition w-full sm:w-auto"
           >
             Load Records
           </button>
 
-          <div className="space-y-4 max-h-96 overflow-y-auto pr-2">
+          <div className="space-y-4 max-h-80 overflow-y-auto pr-2">
             {records.map((r, index) => (
               <div
                 key={index}
-                className="p-5 bg-white/80 border rounded-xl shadow hover:shadow-xl transition"
+                className="p-4 bg-white border rounded-xl shadow hover:shadow-xl transition"
               >
                 <p>
                   <b>ID:</b> {r.userId}
@@ -241,7 +192,7 @@ function RecordPage() {
                   <b>Treatment:</b> {r.treatment}
                 </p>
                 <p>
-                  <b>Stored At:</b> {formatTimestamp(r.timestamp)}
+                  <b>Stored:</b> {formatTimestamp(r.timestamp)}
                 </p>
               </div>
             ))}
